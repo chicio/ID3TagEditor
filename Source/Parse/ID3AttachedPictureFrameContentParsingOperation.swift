@@ -8,10 +8,6 @@
 import Foundation
 
 class ID3AttachedPictureFrameContentParsingOperation: FrameContentParsingOperation {
-    /**
-     The fourth byte of a jpeg is not part of its magic number: it depends on the first segment of the image (0xE0 for
-     JFIF, 0xE1 for Exif, 0xFE for a comment...).
-     */
     private let jpegMagicNumber: Data = Data([0xFF, 0xD8, 0xFF])
     private let pngMagicNumber: Data =  Data([0x89, 0x50, 0x4E, 0x47])
     private let id3FrameConfiguration: ID3FrameConfiguration
@@ -39,24 +35,11 @@ class ID3AttachedPictureFrameContentParsingOperation: FrameContentParsingOperati
      The image starts at the first magic number of the frame. The other ones are part of the image data.
      */
     private func findImageIn(frame: Data) -> (position: Data.Index, format: ID3PictureFormat)? {
-        let jpegPosition = findJpegPositionIn(frame: frame)
+        let jpegPosition = frame.range(of: jpegMagicNumber)?.lowerBound
         let pngPosition = frame.range(of: pngMagicNumber)?.lowerBound
         if let jpegPosition = jpegPosition, jpegPosition < pngPosition ?? frame.endIndex {
             return (position: jpegPosition, format: .jpeg)
         }
         return pngPosition.map { (position: $0, format: .png) }
-    }
-
-    /**
-     The magic number of a jpeg is always followed by the type of the first segment, that is never 0x00. That value
-     means that the image has been changed by the unsynchronisation scheme, that is not supported.
-     */
-    private func findJpegPositionIn(frame: Data) -> Data.Index? {
-        guard let magicNumberRange = frame.range(of: jpegMagicNumber),
-              magicNumberRange.upperBound < frame.endIndex,
-              frame[magicNumberRange.upperBound] != 0x00 else {
-            return nil
-        }
-        return magicNumberRange.lowerBound
     }
 }

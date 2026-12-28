@@ -90,8 +90,6 @@ struct ID3AttachedPictureFrameContentParsingOperationTest {
 
     @Test func testFrameWithoutImage() {
         #expect(parse(frame: Data([0x00, 0x03, 0x00])).isEmpty)
-        #expect(parse(frame: Data([0x00, 0x03, 0x00, 0xFF, 0xD8, 0xFF])).isEmpty)
-        #expect(parse(frame: Data([0x00, 0x03, 0x00, 0xFF, 0xD8, 0xFF, 0x00, 0xE1])).isEmpty)
     }
 
     private func parse(frame: Data) -> [ID3FrameAttachedPicture] {
