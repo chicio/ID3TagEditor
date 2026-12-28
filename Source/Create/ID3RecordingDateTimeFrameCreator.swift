@@ -19,16 +19,9 @@ class ID3RecordingDateTimeFrameCreator: ID3FrameCreator {
 
     func createFrames(id3Tag: ID3Tag) -> [UInt8] {
         if let recordingDateTimeFrame = id3Tag.frames[.recordingDateTime] as? ID3FrameRecordingDateTime,
-           let recordingYear = recordingDateTimeFrame.recordingDateTime.date?.year {
-            /**
-             Fallback case:
-             Same as of parsing operation. A lot mp3 id3 tag app place just the year inside this field instead of the
-             timestamp reccomended in the id3 standard. To avoid incompatibility with other id3 parser/writer we use as
-             fallback case the year: if the timestamp creator doesn't return a valid timestamp we just save the year
-             in this field (because most of the time people just want to save the recording year in the field :).
-             */
-            let timestamp = timestampCreator
-                .createFrom(recordingDateTime: recordingDateTimeFrame.recordingDateTime) ?? String(recordingYear)
+           let timestamp = timestampCreator.createFrom(
+               recordingDateTime: recordingDateTimeFrame.recordingDateTime
+           ) {
             return frameCreator.createFrame(
                 frameType: .recordingDateTime,
                 version: id3Tag.properties.version,
