@@ -85,14 +85,21 @@ In the following screenshots you can find examples of the data extracted/updated
                 </a>
             </td>
             <td align="center">
+                <a href="https://github.com/Claniel">
+                    <img src="https://avatars.githubusercontent.com/u/63687337?v=4" width="100;" alt="Claniel"/>
+                    <br />
+                    <sub><b>Claniel</b></sub>
+                </a>
+            </td>
+		</tr>
+		<tr>
+            <td align="center">
                 <a href="https://github.com/Anrufliste">
                     <img src="https://avatars.githubusercontent.com/u/20963090?v=4" width="100;" alt="Anrufliste"/>
                     <br />
                     <sub><b>Anrufliste</b></sub>
                 </a>
             </td>
-		</tr>
-		<tr>
             <td align="center">
                 <a href="https://github.com/fabiankr">
                     <img src="https://avatars.githubusercontent.com/u/143137?v=4" width="100;" alt="fabiankr"/>
@@ -128,6 +135,8 @@ In the following screenshots you can find examples of the data extracted/updated
                     <sub><b>Scytalion</b></sub>
                 </a>
             </td>
+		</tr>
+		<tr>
             <td align="center">
                 <a href="https://github.com/aquaflamingo">
                     <img src="https://avatars.githubusercontent.com/u/16901597?v=4" width="100;" alt="aquaflamingo"/>
@@ -135,8 +144,6 @@ In the following screenshots you can find examples of the data extracted/updated
                     <sub><b>aquaflamingo</b></sub>
                 </a>
             </td>
-		</tr>
-		<tr>
             <td align="center">
                 <a href="https://github.com/Shabinder">
                     <img src="https://avatars.githubusercontent.com/u/44765050?v=4" width="100;" alt="Shabinder"/>
@@ -172,6 +179,8 @@ In the following screenshots you can find examples of the data extracted/updated
                     <sub><b>jverkoey</b></sub>
                 </a>
             </td>
+		</tr>
+		<tr>
             <td align="center">
                 <a href="https://github.com/github-actions[bot]">
                     <img src="https://avatars.githubusercontent.com/in/15368?v=4" width="100;" alt="github-actions[bot]"/>
