@@ -7,24 +7,28 @@
 
 import Foundation
 
+/**
+ Creates the timestamp defined by the ID3 2.4 standard, a subset of ISO 8601 that can have a reduced precision:
+ yyyy, yyyy-MM, yyyy-MM-dd, yyyy-MM-ddTHH, yyyy-MM-ddTHH:mm.
+ */
 class ID3TimestampCreator: TimestampCreator {
     func createFrom(recordingDateTime: RecordingDateTime) -> String? {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
-        if let day = recordingDateTime.date?.day,
-            let month = recordingDateTime.date?.month,
-            let year = recordingDateTime.date?.year,
-            let hour = recordingDateTime.time?.hour,
-            let minute = recordingDateTime.time?.minute {
-            let components = DateComponents(year: year,
-                                            month: month,
-                                            day: day,
-                                            hour: hour,
-                                            minute: minute,
-                                            second: 0)
-            let timestamp = String(format: "%.0f", calendar.date(from: components)!.timeIntervalSince1970)
-            return timestamp
+        guard let year = recordingDateTime.date?.year else {
+            return nil
         }
-        return nil
+        let otherComponents = [
+            ("-", recordingDateTime.date?.month),
+            ("-", recordingDateTime.date?.day),
+            ("T", recordingDateTime.time?.hour),
+            (":", recordingDateTime.time?.minute)
+        ]
+        var timestamp = String(format: "%04d", year)
+        for (separator, component) in otherComponents {
+            guard let validComponent = component else {
+                break
+            }
+            timestamp += separator + String(format: "%02d", validComponent)
+        }
+        return timestamp
     }
 }

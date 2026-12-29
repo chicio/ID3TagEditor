@@ -21,30 +21,58 @@ class ID3RecordingTimeFrameContentParsingOperation: FrameContentParsingOperation
     }
 
     private func parse(content: String, completed: (FrameName, ID3Frame) -> Void) {
-        var recordingDateTime: RecordingDateTime = RecordingDateTime(
-            date: RecordingDate(day: nil, month: nil, year: nil),
-            time: RecordingTime(hour: nil, minute: nil)
-        )
-        if let frameContentAsDouble = Double(content), frameContentAsDouble > 9999 {
-            let date = Date(timeIntervalSince1970: frameContentAsDouble)
-            var calendar = Calendar(identifier: .gregorian)
-            calendar.timeZone = TimeZone(identifier: "UTC")!
-            recordingDateTime.date?.day = calendar.component(.day, from: date)
-            recordingDateTime.date?.month = calendar.component(.month, from: date)
-            recordingDateTime.date?.year = calendar.component(.year, from: date)
-            recordingDateTime.time?.hour = calendar.component(.hour, from: date)
-            recordingDateTime.time?.minute = calendar.component(.minute, from: date)
-        } else {
-            /*
-             Fallback case:
-             A lot mp3 that have a id3 tag version 2.4 use the recording time frame ("TRDC") in a wrong way.
-             Instead of a valid timestamp they have a 4 digit number that is equivalent to the year that was
-             previously stored inside the year of recoding frame ("TYE" v2.2 and "TYER" v2.3). So as a fallback and
-             to keep general compatibility with the mp3 taggers available we check that the content of the
-             frame is a number major than 9999: if not this is a YEAR saved inside a field with a timestamp :).
-             */
-            recordingDateTime.date?.year = Int(content)
-        }
+        let recordingDateTime = parseSecondsSince1970(content: content) ?? parseTimestamp(content: content)
         completed(.recordingDateTime, ID3FrameRecordingDateTime(recordingDateTime: recordingDateTime))
+    }
+
+    /**
+     ID3TagEditor 6.0.0 and the previous versions saved the number of seconds since 1970 in this frame. This is not a
+     valid value for the ID3 standard, but we still read it to support the files saved with those versions.
+     */
+    private func parseSecondsSince1970(content: String) -> RecordingDateTime? {
+        guard let seconds = Double(content), seconds > 9999 else {
+            return nil
+        }
+        let date = Date(timeIntervalSince1970: seconds)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return RecordingDateTime(
+            date: RecordingDate(
+                day: calendar.component(.day, from: date),
+                month: calendar.component(.month, from: date),
+                year: calendar.component(.year, from: date)
+            ),
+            time: RecordingTime(
+                hour: calendar.component(.hour, from: date),
+                minute: calendar.component(.minute, from: date)
+            )
+        )
+    }
+
+    /**
+     The timestamp defined by the ID3 2.4 standard is a subset of ISO 8601 that can have a reduced precision: yyyy,
+     yyyy-MM, yyyy-MM-dd, yyyy-MM-ddTHH, yyyy-MM-ddTHH:mm and yyyy-MM-ddTHH:mm:ss. A component is valid only if all the
+     previous ones are valid.
+     */
+    private func parseTimestamp(content: String) -> RecordingDateTime {
+        let components = content.split(whereSeparator: { "-T: ".contains($0) })
+        guard let year = components.first, year.count == 4, Int(year) != nil else {
+            return RecordingDateTime(
+                date: RecordingDate(day: nil, month: nil, year: Int(content)),
+                time: RecordingTime(hour: nil, minute: nil)
+            )
+        }
+        var values: [Int] = []
+        for (component, validRange) in zip(components.dropFirst(), [1...12, 1...31, 0...23, 0...59]) {
+            guard let value = Int(component), validRange.contains(value) else {
+                break
+            }
+            values.append(value)
+        }
+        let valueAt = { (index: Int) in index < values.count ? values[index] : nil }
+        return RecordingDateTime(
+            date: RecordingDate(day: valueAt(1), month: valueAt(0), year: Int(year)),
+            time: RecordingTime(hour: valueAt(2), minute: valueAt(3))
+        )
     }
 }
