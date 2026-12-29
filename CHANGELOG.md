@@ -1,6 +1,12 @@
 # Change Log
 All changes to ID3TagEditor will be documented in this file.
 
+## [6.0.1](https://github.com/chicio/ID3TagEditor/releases/tag/6.0.1)
+Release date: 2026-12-29
+
+#### Fixed
+- PR #121: Fix covers not read when the JPEG has no JFIF header (for example, when it starts with Exif data)
+
 ## [6.0.0](https://github.com/chicio/ID3TagEditor/releases/tag/6.0.0)
 Release date: 2026-12-03
 
