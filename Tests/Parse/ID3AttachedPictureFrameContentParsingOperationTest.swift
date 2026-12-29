@@ -56,4 +56,53 @@ struct ID3AttachedPictureFrameContentParsingOperationTest {
                 })
         }
     }
+
+    @Test func testJpegWithFirstSegmentDifferentFromJfif() {
+        for firstSegment: UInt8 in [0xE1, 0xE2, 0xED, 0xEE, 0xDB, 0xFE] {
+            let picture = Data([0xFF, 0xD8, 0xFF, firstSegment, 0x11, 0x11])
+
+            #expect(
+                parse(frame: Data([0x00, 0x03, 0x00]) + picture) ==
+                [ID3FrameAttachedPicture(picture: picture, type: .frontCover, format: .jpeg)]
+            )
+        }
+    }
+
+    @Test func testJpegThatContainsOtherImages() {
+        let picture = Data(
+            [0xFF, 0xD8, 0xFF, 0xE1, 0x11] + [0xFF, 0xD8, 0xFF, 0xE0, 0x11] + [0x89, 0x50, 0x4E, 0x47, 0x11]
+        )
+
+        #expect(
+            parse(frame: Data([0x00, 0x03, 0x00]) + picture) ==
+            [ID3FrameAttachedPicture(picture: picture, type: .frontCover, format: .jpeg)]
+        )
+    }
+
+    @Test func testPngThatContainsJpegMagicNumber() {
+        let picture = Data([0x89, 0x50, 0x4E, 0x47, 0x11] + [0xFF, 0xD8, 0xFF, 0x11])
+
+        #expect(
+            parse(frame: Data([0x00, 0x03, 0x00]) + picture) ==
+            [ID3FrameAttachedPicture(picture: picture, type: .frontCover, format: .png)]
+        )
+    }
+
+    @Test func testFrameWithoutImage() {
+        #expect(parse(frame: Data([0x00, 0x03, 0x00])).isEmpty)
+    }
+
+    private func parse(frame: Data) -> [ID3FrameAttachedPicture] {
+        let attachedPictureFrameContentParsingOperation = ID3AttachedPictureFrameContentParsingOperation(
+            id3FrameConfiguration: ID3FrameConfiguration(),
+            pictureTypeAdapter: MockPictureTypeAdapter()
+        )
+        var attachedPictures: [ID3FrameAttachedPicture] = []
+        attachedPictureFrameContentParsingOperation.parse(frame: frame, version: .version3) { _, frame in
+            if let attachedPicture = frame as? ID3FrameAttachedPicture {
+                attachedPictures.append(attachedPicture)
+            }
+        }
+        return attachedPictures
+    }
 }

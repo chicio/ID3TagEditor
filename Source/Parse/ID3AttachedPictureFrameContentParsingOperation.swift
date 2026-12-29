@@ -8,7 +8,7 @@
 import Foundation
 
 class ID3AttachedPictureFrameContentParsingOperation: FrameContentParsingOperation {
-    private let jpegMagicNumber: Data = Data([0xFF, 0xD8, 0xFF, 0xE0])
+    private let jpegMagicNumber: Data = Data([0xFF, 0xD8, 0xFF])
     private let pngMagicNumber: Data =  Data([0x89, 0x50, 0x4E, 0x47])
     private let id3FrameConfiguration: ID3FrameConfiguration
     private let pictureTypeAdapter: PictureTypeAdapter
@@ -19,31 +19,27 @@ class ID3AttachedPictureFrameContentParsingOperation: FrameContentParsingOperati
     }
 
     func parse(frame: Data, version: ID3Version, completed: (FrameName, ID3Frame) -> Void) {
-        parseToCheckIfThereIsAnImageUsing(magicNumber: jpegMagicNumber,
-                                          format: .jpeg,
-                                          frame: frame,
-                                          version: version,
-                                          completed: completed)
-        parseToCheckIfThereIsAnImageUsing(magicNumber: pngMagicNumber,
-                                          format: .png,
-                                          frame: frame,
-                                          version: version,
-                                          completed: completed)
+        guard let image = findImageIn(frame: frame) else {
+            return
+        }
+        let pictureType = pictureTypeAdapter.adapt(frame: frame, format: image.format, version: version)
+        let attachedPictureFrame = ID3FrameAttachedPicture(
+            picture: frame.subdata(in: image.position..<frame.count),
+            type: pictureType,
+            format: image.format
+        )
+        completed(.attachedPicture(pictureType), attachedPictureFrame)
     }
 
-    private func parseToCheckIfThereIsAnImageUsing(magicNumber: Data,
-                                                   format: ID3PictureFormat,
-                                                   frame: Data,
-                                                   version: ID3Version,
-                                                   completed: (FrameName, ID3Frame) -> Void) {
-        if let magicNumberRange = frame.range(of: magicNumber) {
-            let pictureType = pictureTypeAdapter.adapt(frame: frame, format: format, version: version)
-            let attachedPictureFrame = ID3FrameAttachedPicture(
-                picture: frame.subdata(in: magicNumberRange.lowerBound..<frame.count),
-                type: pictureType,
-                format: format
-            )
-            completed(.attachedPicture(pictureType), attachedPictureFrame)
+    /**
+     The image starts at the first magic number of the frame. The other ones are part of the image data.
+     */
+    private func findImageIn(frame: Data) -> (position: Data.Index, format: ID3PictureFormat)? {
+        let jpegPosition = frame.range(of: jpegMagicNumber)?.lowerBound
+        let pngPosition = frame.range(of: pngMagicNumber)?.lowerBound
+        if let jpegPosition = jpegPosition, jpegPosition < pngPosition ?? frame.endIndex {
+            return (position: jpegPosition, format: .jpeg)
         }
+        return pngPosition.map { (position: $0, format: .png) }
     }
 }
